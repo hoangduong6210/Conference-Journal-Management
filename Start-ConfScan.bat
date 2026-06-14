@@ -32,6 +32,15 @@ if errorlevel 1 (
     echo [+] Cai xong!
 )
 
+REM --- Bo qua prompt email lan dau cua Streamlit (neu chua co) ---
+REM     Streamlit lan dau hoi email va DUNG CHO o console -> tao file
+REM     credentials rong de bo qua, dam bao "tai ve + chay bat" la xong.
+if not exist "%USERPROFILE%\.streamlit" mkdir "%USERPROFILE%\.streamlit"
+if not exist "%USERPROFILE%\.streamlit\credentials.toml" (
+    >"%USERPROFILE%\.streamlit\credentials.toml" echo [general]
+    >>"%USERPROFILE%\.streamlit\credentials.toml" echo email = ""
+)
+
 echo [*] Dang khoi dong... Trinh duyet se TU MO sau vai giay.
 echo [*] Neu trinh duyet khong mo: vao  http://localhost:8501
 echo.
