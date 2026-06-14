@@ -84,6 +84,63 @@ def test_journal_score_in_range():
         assert 0 <= s <= 100
 
 
+def test_journal_score_sjr_tiebreak_same_band():
+    # 2 journal CUNG quartile + CUNG field + CUNG APC -> chi khac SJR.
+    # Journal SJR cao phai diem cao hon (tie-break on dinh), nhung KHONG vuot 1
+    # diem (cung band/diem chinh).
+    clear_score_cache()
+    # APC > budget de diem chinh < 100 (tranh tran 100 noi eps bi cat).
+    prof = _profile(fields=["ai"], budget=500)
+    hi = FakeJournal(key="hi", quartile="Q1",
+                     categories="Artificial Intelligence", apc_usd=2000, sjr=12.0)
+    lo = FakeJournal(key="lo", quartile="Q1",
+                     categories="Artificial Intelligence", apc_usd=2000, sjr=0.3)
+    s_hi = journal_score(hi, prof)
+    s_lo = journal_score(lo, prof)
+    assert s_hi > s_lo                       # SJR cao len truoc
+    assert int(s_hi) == int(s_lo)            # cung diem chinh (cung band)
+    assert (s_hi - s_lo) < 1.0               # tie-break < 1 diem -> khong doi band
+
+
+def test_journal_score_sjr_tiebreak_stable_among_equal():
+    # Nhieu journal Q1 DONG DIEM chinh (giong canh "804 journal Q1 cung diem"):
+    # them SJR khac nhau -> thu tu xep on dinh & dung (SJR giam dan).
+    clear_score_cache()
+    prof = _profile(fields=["ai"], budget=500)
+    sjrs = [0.1, 5.0, 1.2, 9.9, 0.0, 3.3]
+    js = [FakeJournal(key="k%d" % i, quartile="Q1",
+                      categories="Artificial Intelligence", apc_usd=2000, sjr=s)
+          for i, s in enumerate(sjrs)]
+    ordered = sorted(js, key=lambda j: -journal_score(j, prof))
+    got_sjr = [j.sjr for j in ordered]
+    assert got_sjr == sorted(sjrs, reverse=True)   # SJR cao -> dau bang
+
+
+def test_journal_score_tiebreak_never_crosses_band():
+    # Tie-break KHONG bao gio dua journal band thap (Q2) vuot journal band cao
+    # (Q1) du Q2 co SJR cuc lon. Diem chinh (band) van quyet dinh truoc.
+    clear_score_cache()
+    prof = _profile(fields=["ai"])
+    q1_low_sjr = FakeJournal(key="q1", quartile="Q1",
+                             categories="Artificial Intelligence",
+                             apc_usd=0, sjr=0.01)
+    q2_huge_sjr = FakeJournal(key="q2", quartile="Q2",
+                              categories="Artificial Intelligence",
+                              apc_usd=0, sjr=999.0)
+    assert journal_score(q1_low_sjr, prof) > journal_score(q2_huge_sjr, prof)
+
+
+def test_journal_score_caps_at_100():
+    # Perfect-match Q1 (diem chinh 100) + SJR khong lo -> KHONG vuot 100.
+    clear_score_cache()
+    prof = _profile(fields=["ai"], budget=5000)
+    perfect = FakeJournal(key="perfect", quartile="Q1",
+                          categories="Artificial Intelligence",
+                          apc_usd=0, sjr=999.0)
+    s = journal_score(perfect, prof)
+    assert s <= 100.0
+
+
 def test_journal_score_cheap_apc_beats_expensive():
     clear_score_cache()
     prof = _profile(fields=["ai"], budget=500)
@@ -169,6 +226,19 @@ def test_journal_score_no_stale_on_field_change():
     low = FakeJournal(key="x", quartile="Q4", categories="Artificial Intelligence")
     high = FakeJournal(key="x", quartile="Q1", categories="Artificial Intelligence")
     assert journal_score(high, prof) > journal_score(low, prof)
+
+
+def test_journal_score_no_stale_on_sjr_change():
+    # cung key nhung doi SJR -> signature khac -> cache khong tra ket qua cu.
+    clear_score_cache()
+    prof = _profile(fields=["ai"])
+    lo = FakeJournal(key="z", quartile="Q1",
+                     categories="Artificial Intelligence", apc_usd=2000, sjr=0.1)
+    hi = FakeJournal(key="z", quartile="Q1",
+                     categories="Artificial Intelligence", apc_usd=2000, sjr=15.0)
+    s_lo = journal_score(lo, prof)
+    s_hi = journal_score(hi, prof)
+    assert s_hi > s_lo
 
 
 # ==================== related_journals ====================

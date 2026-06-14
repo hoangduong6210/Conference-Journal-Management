@@ -22,7 +22,7 @@ _FEE_CACHE = {}         # c.key -> str (bucket)
 # Cache cho personalized_score do profile.py dung chung (tranh import vong):
 PERSONAL_CACHE = {}     # (c.key, profile_signature) -> int
 # Cache cho journal_score (Sprint 6): (j.key, j_signature, profile_signature)
-JOURNAL_CACHE = {}      # -> int
+JOURNAL_CACHE = {}      # -> float (diem chinh + epsilon tie-break SJR)
 
 
 def clear_score_cache() -> None:
@@ -337,6 +337,9 @@ def sort_confs(confs: List[Conference], mode: str = "region") -> List[Conference
 # Scimago -> topic key de "Artificial Intelligence" category khop "ai".
 
 _QUARTILE_WEIGHT = {"Q1": 1.0, "Q2": 0.7, "Q3": 0.45, "Q4": 0.25, "": 0.4}
+# Chia ti-le SJR de chuan hoa thanh epsilon tie-break trong [0, 0.99]: SJR
+# journal thuc te ~0.1..25; chia 30 -> top journal ~0.8, KHONG cham 1.0.
+_SJR_TIEBREAK_SCALE = 30.0
 _QUARTILE_ORDER = {"Q1": 0, "Q2": 1, "Q3": 2, "Q4": 3, "": 4}
 
 # Map ten category Scimago (chuan hoa lower) chua cac tu nay -> topic key cua
@@ -429,10 +432,11 @@ def _journal_signature(j) -> tuple:
     """Field journal anh huong journal_score -> cache khong stale."""
     return (getattr(j, "quartile", ""), getattr(j, "categories", ""),
             getattr(j, "apc_usd", None), getattr(j, "apc_text", ""),
-            getattr(j, "region", ""), getattr(j, "h_index", 0))
+            getattr(j, "region", ""), getattr(j, "h_index", 0),
+            getattr(j, "sjr", 0))
 
 
-def journal_score(j, profile: dict) -> int:
+def journal_score(j, profile: dict) -> float:
     """Diem ca nhan hoa cho journal (0..100) — tuong tu personalized_score cua
     conference, de journal vao "✨ Danh cho ban".
 
@@ -440,8 +444,14 @@ def journal_score(j, profile: dict) -> int:
     profile['fields']) + APC-fit (apc_usd vs budget_usd; journal re/free diem
     cao cho SV). Journal khong co dia diem du -> travel bo qua.
 
+    Tra ve FLOAT trong [0, 100]: phan nguyen = diem chinh (band chat luong);
+    phan thap phan (0..0.99) = TIE-BREAK theo SJR (journal SJR cao xep truoc
+    trong CUNG diem chinh). Epsilon < 1.0 nen KHONG BAO GIO vuot band/diem
+    chinh cua journal khac -> journal khac band van xep dung theo diem chinh
+    truoc. Hien thi: caller lam tron/int (vd app.py chi dung lam sort key).
+
     Nhan Journal DUCK-TYPED (j.quartile/categories/apc_usd/apc_text/h_index/
-    key) — KHONG import journals.py. Memoize theo (j.key, j_signature,
+    sjr/key) — KHONG import journals.py. Memoize theo (j.key, j_signature,
     profile_signature); clear_score_cache() xoa luon JOURNAL_CACHE.
     """
     ck = (getattr(j, "key", None), _journal_signature(j),
@@ -454,14 +464,26 @@ def journal_score(j, profile: dict) -> int:
     return cached
 
 
-def _journal_score_compute(j, profile: dict) -> int:
+def _journal_score_compute(j, profile: dict) -> float:
     q_w = _QUARTILE_WEIGHT.get(getattr(j, "quartile", "") or "", 0.4)
     field = _journal_field_overlap(j, profile.get("fields") or [])
     apc = _journal_apc_fit(j, float(profile.get("budget_usd", 800)))
     # Trong so: chat luong (quartile) nang nhat, khop nganh quan trong,
     # APC-fit nhe hon (chu yeu loi cho SV ngan sach thap).
     score = 0.45 * q_w + 0.35 * field + 0.20 * apc
-    return int(round(min(max(score, 0.0), 1.0) * 100))
+    main = float(int(round(min(max(score, 0.0), 1.0) * 100)))   # diem chinh 0..100
+    # Tie-break SJR: epsilon trong [0, 0.99] cong vao phan thap phan -> on dinh
+    # thu tu journal CUNG diem chinh (SJR cao len truoc) ma KHONG vuot band khac.
+    try:
+        sjr = float(getattr(j, "sjr", 0) or 0)
+    except (TypeError, ValueError):
+        sjr = 0.0
+    eps = min(0.99, max(0.0, sjr / _SJR_TIEBREAK_SCALE))
+    # Tong KHONG vuot 100: journal khac band van xep theo diem chinh truoc (eps<1
+    # khong dong vao band lien ke). Truong hop hi huu main==100 (Q1 + khop nganh
+    # tuyet doi + APC fit) -> eps bi cat de khong vuot 100; day la dinh thang,
+    # cac journal duoi 100 deu duoc tach SJR binh thuong.
+    return min(100.0, main + eps)
 
 
 def _conf_topic_terms(conf) -> set:
