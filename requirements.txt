@@ -1,0 +1,8 @@
+requests>=2.28
+beautifulsoup4>=4.11
+PyYAML>=6.0
+pandas>=1.5,<2.3
+openpyxl>=3.1
+streamlit>=1.35,<1.45
+plotly>=5.18
+# Tuy chon (doc trang JS-render): playwright>=1.40 + py -m playwright install chromium

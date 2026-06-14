@@ -1,0 +1,32 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.venv/
+venv/
+
+# Du lieu sinh ra khi chay (SQLite + log + backup) — app tu tao lai
+data/*.db
+data/*.log
+data/*.backup-*.db
+
+# File export / dashboard sinh ra
+dashboard.html
+*.smoke.csv
+conferences.xlsx
+conferences.csv
+confscan_dashboard.html
+
+# Tam thoi / tu van
+.grok_*.md
+.*.tmp
+
+# Noi bo: giao tiep doi + cong cu AI (KHONG push len repo cong khai)
+.claude/
+team/
+CLAUDE.md
+
+# OS
+.DS_Store
+Thumbs.db

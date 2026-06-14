@@ -1,0 +1,14 @@
+# Theme cao cap ConfScan (Sprint 4 — chot tu thiet ke Grok).
+# LIGHT mac dinh; user van doi sang dark qua menu : (Streamlit) -> Settings.
+[server]
+# Tu nap khi file doi -> het banner "Source file changed. Rerun"
+# (truoc day user vo tinh xem code cu suot nhieu vong vi khong bam Rerun).
+runOnSave = true
+
+[theme]
+base = "light"
+primaryColor = "#0f766e"
+backgroundColor = "#f8fafc"
+secondaryBackgroundColor = "#ffffff"
+textColor = "#0f172a"
+font = "sans-serif"
