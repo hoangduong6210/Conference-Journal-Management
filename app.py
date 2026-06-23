@@ -335,12 +335,12 @@ def load_journals():
 def refresh():
     st.cache_data.clear()
     clear_score_cache()   # diem scoring khong cu sau khi DB/profile doi
-    # scope="app": refresh() co the duoc goi TU TRONG @st.fragment (panel chi
-    # tiet — Sprint 7). st.rerun() mac dinh trong fragment chi rerun FRAGMENT ->
-    # badge ⭐ bang/Gio/sidebar count (NGOAI fragment) se KHONG dong bo sau
-    # track/untrack/enrich. Ep scope="app" -> rerun TOAN APP (ngoai fragment
-    # van la hanh vi mac dinh, an toan). Dong bo tracked/gio khong vo.
-    st.rerun(scope="app")
+    # st.rerun() plain (scope mac dinh = "app"): rerun TOAN APP de badge ⭐ bang /
+    # Gio / sidebar count dong bo sau track/untrack/enrich. KHONG dung
+    # scope="app" tuong minh (chi can khi goi TU TRONG @st.fragment — da go
+    # fragment khoi detail_panel/journal_detail_panel vi gay loi runtime khi
+    # render trong expander+loop o tab Gio ma AppTest khong bat duoc).
+    st.rerun()
 
 
 def notify(msg):
@@ -1022,15 +1022,12 @@ if is_journal and ss.get("jf_sort") == "for_you" and profile_filled >= 1:
 
 
 # ============ DETAIL PANEL ============
-# @st.fragment (Sprint 7 — mượt): khi user bam nut BEN TRONG panel chi tiet
-# (⭐ theo doi/bo, 🔄 lay du lieu day du, ⭐ theo doi journal cung nganh),
-# Streamlit chi rerun PHAN panel thay vi ca trang nang (bang + chart + sidebar)
-# -> muot hon nhieu. AN TOAN cho dong bo: 3 nut deu doi DB roi goi refresh(),
-# ma refresh() da ep st.rerun(scope="app") -> rerun TOAN APP de badge ⭐ bang /
-# Gio / sidebar count cap nhat dung. Nut enrich (🔄) khong doi tracked -> huong
-# loi nhieu nhat tu fragment (spinner + re-render chi trong panel). Panel KHONG
-# dieu khien sidebar/filter -> bao fragment khong pha data-flow loc->ket qua.
-@st.fragment
+# KHONG @st.fragment: panel nay duoc render TRONG st.expander TRONG vong lap o
+# tab Gio (moi item 1 instance cung 1 call-site) — nut 🔄 fetch ben trong goi
+# refresh() -> st.rerun(); fragment-trong-expander-trong-loop + rerun toan app
+# gay loi RUNTIME ma AppTest khong tai hien (Sprint 7 da bo, da revert lai).
+# Day la button-thuong-trong-loop: enrich_one + st.rerun() toan app, an toan
+# (pattern nay chay on nhieu sprint truoc Sprint 7).
 def detail_panel(c, key_prefix):
     # Flat-clean: vung chi tiet PHANG — phan tach bang divider manh phia tren +
     # tieu de dam, KHONG khung bao (xuong mau: container border=True = khoi long
@@ -1150,9 +1147,9 @@ def empty_state(key):
     st.button(_("clear_filters"), key=key + "_clear", on_click=reset_filters)
 
 
-@st.fragment   # Sprint 7: rerun chi panel khi bam nut trong; nut doi DB ->
-               # refresh() (scope="app") dong bo tracked/gio. Xem ghi chu o
-               # detail_panel.
+# KHONG @st.fragment (da go cung detail_panel — fragment trong expander+loop o
+# tab Gio gay loi runtime AppTest khong bat). Nut trong panel goi refresh() ->
+# st.rerun() toan app, an toan.
 def journal_detail_panel(j):
     """Panel chi tiet journal (tai dung tu tab Journal cu Sprint 2).
     Field rong/sentinel hien '—' qua _clean (data-qa #1).
