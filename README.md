@@ -6,12 +6,8 @@ venues** — both **conferences and journals** — from multiple public sources,
 one place. It scans, normalizes, enriches, and ranks venues so you can spend
 less time hunting for where to submit and more time writing.
 
-Everything runs locally on `http://localhost:8501`; your tracking data lives in
-a local SQLite file. The UI ships fully translated in three languages:
-🇻🇳 Tiếng Việt · 🇬🇧 English · 🇨🇳 中文.
-
-> **Screenshots** — _(add `docs/overview.png`, `docs/table.png`,
-> `docs/journal-detail.png` here once captured)._
+Everything runs locally on `http://localhost:8501`; tracking data remains in a
+local SQLite file. The interface supports Vietnamese, English, and Chinese.
 
 ---
 
@@ -61,7 +57,7 @@ a local SQLite file. The UI ships fully translated in three languages:
   (Tabulator + Plotly, no Python needed), and an **`.ics` calendar** of your
   tracked deadlines.
 - **Concurrent scanning** across sources, with real-time logs in the dashboard.
-- **Quality safety net** — ~200 unit tests plus UX and user-persona evaluation
+- **Quality safety net** — 206 unit tests plus UX and user-persona evaluation
   harnesses guarding against regressions.
 
 ---
